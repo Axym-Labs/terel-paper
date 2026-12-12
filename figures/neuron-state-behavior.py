@@ -9,11 +9,17 @@ import matplotlib as mpl
 import matplotlib.pyplot as plt
 import numpy as np
 
-AXYM = "#3F21B6"
-COLORS = (AXYM, "#0072B2", "#D55E00", "#009E73")
-INK = "#111827"
-MUTED = "#4B5563"
-RULE = "#CBD0D8"
+# Axym house colours: purple shades and greys that separate the four neurons.
+PRIMARY = "#3F007D"
+LIGHT = "#9E9AC8"
+GREY = "#BDBDBD"
+GREY_DARK = "#777A80"
+COLORS = (PRIMARY, LIGHT, GREY_DARK, GREY)
+INK = "#20232A"
+GRID = "#E3E5E8"
+# The figure is placed at 0.88\linewidth of main.tex, so the font sizes below
+# are the sizes in the paper.
+WIDTH = 0.88 * 489.1 / 72.27
 
 
 def _load(path: Path):
@@ -26,17 +32,29 @@ def _style():
         {
             "font.family": "serif",
             "font.serif": ["P052", "Palatino", "DejaVu Serif"],
-            "font.size": 8,
-            "axes.labelsize": 8,
-            "xtick.labelsize": 7,
-            "ytick.labelsize": 7,
-            "legend.fontsize": 7,
+            "font.size": 7,
+            "axes.labelsize": 7,
+            "axes.titlesize": 7,
+            "xtick.labelsize": 6.5,
+            "ytick.labelsize": 6.5,
+            "legend.fontsize": 6.5,
             "axes.spines.top": False,
             "axes.spines.right": False,
-            "axes.edgecolor": MUTED,
+            "axes.linewidth": 0.45,
+            "axes.edgecolor": INK,
             "axes.labelcolor": INK,
-            "xtick.color": MUTED,
-            "ytick.color": MUTED,
+            "axes.labelpad": 3.0,
+            "axes.axisbelow": True,
+            "xtick.color": INK,
+            "ytick.color": INK,
+            "xtick.major.width": 0.4,
+            "ytick.major.width": 0.4,
+            "xtick.major.size": 2.5,
+            "ytick.major.size": 2.5,
+            "xtick.major.pad": 2.0,
+            "ytick.major.pad": 2.0,
+            "grid.color": GRID,
+            "grid.linewidth": 0.35,
             "pdf.fonttype": 42,
             "ps.fonttype": 42,
         }
@@ -51,23 +69,15 @@ def _trace_panel(ax, values, indices, window):
             steps,
             shown[:, column],
             color=color,
-            linewidth=0.85,
-            alpha=0.92,
+            linewidth=0.6,
             label=f"Neuron {int(index)}",
         )
-    ax.axhline(0.0, color=RULE, linewidth=0.7, zorder=0)
+    ax.axhline(0.0, color=GREY, linewidth=0.5, zorder=1)
     ax.set_xlim(0, shown.shape[0] - 1)
     ax.set_xlabel("Observation")
     ax.set_ylabel("Neuron state")
     ax.margins(y=0.08)
-    ax.legend(
-        loc="upper right",
-        ncol=2,
-        frameon=False,
-        handlelength=1.4,
-        columnspacing=0.8,
-        borderaxespad=0.2,
-    )
+    ax.grid(axis="y")
 
 
 def _distribution_panel(ax, values, indices):
@@ -84,14 +94,15 @@ def _distribution_panel(ax, values, indices):
     for body, color in zip(violin["bodies"], COLORS, strict=True):
         body.set_facecolor(color)
         body.set_edgecolor(color)
-        body.set_alpha(0.33)
-        body.set_linewidth(0.75)
-    violin["cmedians"].set_color(INK)
+        body.set_alpha(0.7)
+        body.set_linewidth(0.5)
+    violin["cmedians"].set_color("black")
     violin["cmedians"].set_linewidth(0.8)
-    ax.axvline(0.0, color=RULE, linewidth=0.7, zorder=0)
+    ax.axvline(0.0, color=GREY, linewidth=0.5, zorder=0)
     ax.set_yticks(positions, [f"Neuron {int(index)}" for index in indices])
     ax.set_xlabel("Neuron state")
-    ax.tick_params(axis="y", length=0)
+    ax.tick_params(axis="y", length=0, pad=4)
+    ax.spines["left"].set_visible(False)
 
 
 def main():
@@ -105,24 +116,35 @@ def main():
     _style()
     datasets = [("MNIST", args.mnist)] + ([("CIFAR-100", args.cifar)] if args.cifar else [])
     fig, axes = plt.subplots(
-        len(datasets), 2, figsize=(7.15, 1.9 * len(datasets)),
-        gridspec_kw={"width_ratios": (1.65, 1.0), "wspace": 0.31, "hspace": 0.75},
+        len(datasets), 2, figsize=(WIDTH, 0.25 + 1.75 * len(datasets)),
+        gridspec_kw={"width_ratios": (1.65, 1.0)},
+        layout="constrained",
         squeeze=False,
     )
+    fig.get_layout_engine().set(w_pad=0.02, h_pad=0.04, wspace=0.08, hspace=0.12)
     for row, (name, path) in enumerate(datasets):
         values, indices = _load(path)
         _trace_panel(axes[row, 0], values, indices, args.window)
         _distribution_panel(axes[row, 1], values, indices)
         for column, ax in enumerate(axes[row]):
-            ax.text(-0.12, 1.03, "abcd"[2 * row + column], transform=ax.transAxes,
-                    ha="left", va="bottom", color=INK, fontweight="bold", fontsize=9)
+            text = ax.set_title("abcd"[2 * row + column], loc="left", fontweight="bold",
+                                color=INK, pad=6)
             if len(datasets) > 1:
-                ax.text(0.5, 1.03, name, transform=ax.transAxes, ha="center", va="bottom",
-                        color=INK, fontweight="bold")
+                ax.annotate(name, xy=(1, 0), xycoords=text, xytext=(5, 0),
+                            textcoords="offset points", va="bottom", color=INK)
+    # One legend row above the panels.
+    fig.legend(
+        *axes[0, 0].get_legend_handles_labels(),
+        loc="outside upper center",
+        ncol=len(COLORS),
+        frameon=False,
+        handlelength=1.6,
+        columnspacing=1.6,
+    )
 
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(args.output.with_suffix(".pdf"), bbox_inches="tight", transparent=True)
-    fig.savefig(args.output.with_suffix(".png"), bbox_inches="tight", transparent=True, dpi=320)
+    fig.savefig(args.output.with_suffix(".pdf"), transparent=True)
+    fig.savefig(args.output.with_suffix(".png"), transparent=True, dpi=320)
     plt.close(fig)
 
 

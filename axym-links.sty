@@ -11,7 +11,7 @@
 % replaces the visible label. Symbols follow common practice on recent ML
 % papers: Hugging Face emoji for models and data hosted there (floppy disk
 % elsewhere), GitHub mark for code on GitHub (laptop elsewhere), house for the
-% project page, envelope for correspondence.
+% project page, open book for documentation, envelope for correspondence.
 \newcommand{\publicationmodels}[2][Models]{%
   \def\PublicationModelsLabel{#1}\def\PublicationModels{#2}}
 \newcommand{\publicationdata}[2][Data]{%
@@ -20,12 +20,22 @@
   \def\PublicationCodeLabel{#1}\def\PublicationCode{#2}}
 \newcommand{\publicationprojectpage}[2][Project page]{%
   \def\PublicationProjectPageLabel{#1}\def\PublicationProjectPage{#2}}
+\newcommand{\publicationdocs}[2][Documentation]{%
+  \def\PublicationDocsLabel{#1}\def\PublicationDocs{#2}}
 \newcommand{\publicationcorrespondence}[1]{\def\PublicationCorrespondence{#1}}
+% Further links, printed after the others in the order given:
+% \publicationlink{<emoji file in axym-emoji/>}{<label>}{<url>}, e.g.
+% \publicationlink{brain}{AxoSim}{https://axym.org/work/axosim/}.
+\def\PublicationExtraLinks{}
+\newcommand{\publicationlink}[3]{%
+  \expandafter\def\expandafter\PublicationExtraLinks\expandafter{%
+    \PublicationExtraLinks\axym@linkentry{\axym@emoji{#1}}{#3}{#2}}}
 
 \publicationmodels{}
 \publicationdata{}
 \publicationcode{}
 \publicationprojectpage{}
+\publicationdocs{}
 \publicationcorrespondence{}
 
 % Symbols are images in axym-emoji/, next to this package: Noto Emoji graphics
@@ -49,6 +59,8 @@
   \ifx\PublicationData\empty\else\axym@anylinktrue\fi
   \ifx\PublicationCode\empty\else\axym@anylinktrue\fi
   \ifx\PublicationProjectPage\empty\else\axym@anylinktrue\fi
+  \ifx\PublicationDocs\empty\else\axym@anylinktrue\fi
+  \ifx\PublicationExtraLinks\empty\else\axym@anylinktrue\fi
   \ifx\PublicationCorrespondence\empty\else\axym@anylinktrue\fi
   \ifaxym@anylink
     \par\vspace{0.75em}%
@@ -65,6 +77,10 @@
      \ifx\PublicationProjectPage\empty\else
        \axym@linkentry{\axym@emoji{home}}%
          {\PublicationProjectPage}{\PublicationProjectPageLabel}\fi
+     \ifx\PublicationDocs\empty\else
+       \axym@linkentry{\axym@emoji{book}}%
+         {\PublicationDocs}{\PublicationDocsLabel}\fi
+     \PublicationExtraLinks
      \ifx\PublicationCorrespondence\empty\else
        \axym@linkentry{\axym@emoji{email}}%
          {mailto:\PublicationCorrespondence}{\urlstyle{same}\nolinkurl{\PublicationCorrespondence}}\fi

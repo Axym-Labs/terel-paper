@@ -10,14 +10,16 @@ import matplotlib as mpl
 import matplotlib.pyplot as plt
 import numpy as np
 
-AXYM = "#3F21B6"
-AXYM_LIGHT = "#8C7AD3"
-BLUE = "#0072B2"
-ORANGE = "#D55E00"
-GREEN = "#009E73"
-INK = "#111827"
-MUTED = "#4B5563"
-RULE = "#D8DCE2"
+# Axym house colours: own methods in purple shades, every comparison in grey.
+PRIMARY = "#3F007D"
+MID = "#6950A3"
+GREY = "#BDBDBD"
+GREY_DARK = "#777A80"
+INK = "#20232A"
+GRID = "#E3E5E8"
+# \linewidth of main.tex (letter paper, 2.2 cm margins); the figure is placed at
+# this width, so the font sizes below are the sizes in the paper.
+WIDTH = 489.1 / 72.27
 
 
 def _style() -> None:
@@ -25,94 +27,82 @@ def _style() -> None:
         {
             "font.family": "serif",
             "font.serif": ["P052", "Palatino", "DejaVu Serif"],
-            "font.size": 8,
-            "axes.labelsize": 8,
-            "xtick.labelsize": 7,
-            "ytick.labelsize": 7,
+            "font.size": 7,
+            "axes.labelsize": 7,
+            "axes.titlesize": 7,
+            "xtick.labelsize": 6.5,
+            "ytick.labelsize": 6.5,
+            "legend.fontsize": 6.5,
             "axes.spines.top": False,
             "axes.spines.right": False,
-            "axes.edgecolor": MUTED,
+            "axes.linewidth": 0.45,
+            "axes.edgecolor": INK,
             "axes.labelcolor": INK,
-            "xtick.color": MUTED,
+            "axes.labelpad": 3.0,
+            "axes.axisbelow": True,
+            "xtick.color": INK,
             "ytick.color": INK,
+            "xtick.major.width": 0.4,
+            "ytick.major.width": 0.4,
+            "xtick.major.size": 2.5,
+            "ytick.major.size": 2.5,
+            "xtick.major.pad": 2.0,
+            "ytick.major.pad": 2.0,
+            "grid.color": GRID,
+            "grid.linewidth": 0.35,
             "pdf.fonttype": 42,
             "ps.fonttype": 42,
         }
     )
 
 
-def _point_rows(ax, rows, *, xlabel, xlim, reference=None) -> None:
+def _panel_label(ax, label, title=None) -> None:
+    text = ax.set_title(label, loc="left", fontweight="bold", color=INK, pad=6)
+    if title:
+        ax.annotate(title, xy=(1, 0), xycoords=text, xytext=(5, 0),
+                    textcoords="offset points", va="bottom", color=INK)
+
+
+def _rows_axis(ax, labels, colors, *, xlabel, xlim, span) -> None:
+    y = np.arange(len(labels))[::-1]
+    ax.set_yticks(y, labels)
+    for tick, color in zip(ax.get_yticklabels(), colors, strict=True):
+        tick.set_color(INK if color in (GREY, GREY_DARK) else color)
+    ax.tick_params(axis="y", length=0, pad=4)
+    ax.spines["left"].set_visible(False)
+    ax.grid(axis="y")
+    centre = (len(labels) - 1) / 2
+    ax.set_ylim(centre - span / 2, centre + span / 2)
+    ax.set_xlim(*xlim)
+    ax.set_xlabel(xlabel)
+
+
+def _point_rows(ax, rows, *, xlabel, xlim, span) -> None:
     y = np.arange(len(rows))[::-1]
-    for position, (label, summary, color, marker) in zip(y, rows, strict=True):
+    for position, (_, summary, color) in zip(y, rows, strict=True):
         mean = 100.0 * summary["mean"]
         sd = 100.0 * summary["sample_sd"]
         ax.errorbar(
-            mean,
-            position,
-            xerr=sd,
-            color=color,
-            marker=marker,
-            markersize=4.5,
-            linewidth=1.1,
-            capsize=2.0,
-            zorder=3,
+            mean, position, xerr=sd, color=color, marker="o", markersize=3.6,
+            linewidth=0.9, capsize=1.6, capthick=0.9, zorder=3,
         )
-    if reference is not None:
-        ax.axvline(100.0 * reference, color=AXYM, linewidth=0.8, linestyle=":")
-    ax.set_yticks(y, [row[0] for row in rows])
-    ax.set_xlim(*xlim)
-    ax.set_xlabel(xlabel)
-    ax.grid(axis="x", color=RULE, linewidth=0.55)
-    ax.set_axisbelow(True)
+    _rows_axis(ax, [row[0] for row in rows], [row[2] for row in rows],
+               xlabel=xlabel, xlim=xlim, span=span)
 
 
-def _panel_label(ax, label, title) -> None:
-    ax.text(
-        -0.08,
-        1.04,
-        label,
-        transform=ax.transAxes,
-        ha="left",
-        va="bottom",
-        color=INK,
-        fontweight="bold",
-        fontsize=9,
-    )
-    ax.text(
-        0.5,
-        1.04,
-        title,
-        transform=ax.transAxes,
-        ha="center",
-        va="bottom",
-        color=INK,
-        fontweight="bold",
-    )
-
-
-def _difference_rows(ax, rows, *, xlabel, xlim) -> None:
+def _difference_rows(ax, rows, *, xlabel, xlim, span) -> None:
     y = np.arange(len(rows))[::-1]
-    for position, (label, mean, low, high, color, marker) in zip(
-        y, rows, strict=True
-    ):
+    for position, (_, mean, low, high, color) in zip(y, rows, strict=True):
         ax.errorbar(
             100.0 * mean,
             position,
             xerr=np.array([[100.0 * (mean - low)], [100.0 * (high - mean)]]),
-            color=color,
-            marker=marker,
-            markersize=4.5,
-            linewidth=1.1,
-            capsize=2.0,
-            zorder=3,
+            color=color, marker="o", markersize=3.6,
+            linewidth=0.9, capsize=1.6, capthick=0.9, zorder=3,
         )
-    ax.axvline(0.0, color=AXYM, linewidth=0.8, linestyle=":")
-    ax.set_yticks(y, [row[0] for row in rows])
-    ax.set_ylim(-1.5, len(rows) + 0.5)
-    ax.set_xlim(*xlim)
-    ax.set_xlabel(xlabel)
-    ax.grid(axis="x", color=RULE, linewidth=0.55)
-    ax.set_axisbelow(True)
+    ax.axvline(0.0, color=GREY_DARK, linewidth=0.5, zorder=1)
+    _rows_axis(ax, [row[0] for row in rows], [INK for _ in rows],
+               xlabel=xlabel, xlim=xlim, span=span)
 
 
 def _limits(values, pad):
@@ -121,40 +111,40 @@ def _limits(values, pad):
     return low - pad * span, high + pad * span
 
 
-def _dataset_rows(axes, data, name, *, label_offset):
+def _dataset_rows(axes, data, name, *, label_offset, titled):
     methods = data["methods"]
     primary_rows = (
-        ("Supervised offline", methods["supervised-offline"]["accuracy"], ORANGE, "D"),
-        ("TeReL-Offline", methods["terel-offline"]["accuracy"], AXYM_LIGHT, "s"),
-        ("Layer-local SupCon", methods["layer-local-supcon"]["accuracy"], BLUE, "^"),
-        ("TeReL", methods["terel"]["accuracy"], AXYM, "o"),
-        ("Random encoder", methods["random"]["accuracy"], MUTED, "o"),
-        ("Linear input", methods["supervised-linear"]["accuracy"], ORANGE, "x"),
-        ("Batch SFA", methods["batch-sfa"]["accuracy"], GREEN, "s"),
-        ("Incremental SFA", methods["incremental-sfa"]["accuracy"], GREEN, "^"),
+        ("Supervised offline", methods["supervised-offline"]["accuracy"], GREY),
+        ("TeReL-Offline", methods["terel-offline"]["accuracy"], MID),
+        ("Layer-local SupCon", methods["layer-local-supcon"]["accuracy"], GREY),
+        ("TeReL", methods["terel"]["accuracy"], PRIMARY),
+        ("Random encoder", methods["random"]["accuracy"], GREY),
+        ("Linear input", methods["supervised-linear"]["accuracy"], GREY),
+        ("Batch SFA", methods["batch-sfa"]["accuracy"], GREY),
+        ("Incremental SFA", methods["incremental-sfa"]["accuracy"], GREY),
     )
+    span = len(primary_rows) + 0.2
     accuracies = [100 * row[1]["mean"] for row in primary_rows]
     _point_rows(
         axes[0], primary_rows, xlabel=f"{name} accuracy (%)",
-        xlim=_limits(accuracies, 0.08),
+        xlim=_limits(accuracies, 0.08), span=span,
     )
 
     shuffled = data["contrasts"]["terel-minus-shuffled-order"]
     no_temporal = data["contrasts"]["terel-minus-no-temporal"]
     mechanism_rows = (
         ("Shuffled order", -shuffled["mean_difference"], -shuffled["student_t_ci95_high"],
-         -shuffled["student_t_ci95_low"], BLUE, "s"),
+         -shuffled["student_t_ci95_low"], PRIMARY),
         ("No temporal term", -no_temporal["mean_difference"],
-         -no_temporal["student_t_ci95_high"], -no_temporal["student_t_ci95_low"], GREEN, "^"),
+         -no_temporal["student_t_ci95_high"], -no_temporal["student_t_ci95_low"], PRIMARY),
     )
     ends = [100 * v for row in mechanism_rows for v in row[2:4]] + [0.0]
     _difference_rows(
         axes[1], mechanism_rows, xlabel=f"{name} accuracy change from TeReL (points)",
-        xlim=_limits(ends, 0.12),
+        xlim=_limits(ends, 0.12), span=span,
     )
-    titles = ["Representation quality", "Temporal signal"]
-    for offset, (title, ax) in enumerate(zip(titles, axes, strict=True)):
-        _panel_label(ax, "abcd"[label_offset + offset], f"{name}: {title.lower()}")
+    for offset, ax in enumerate(axes):
+        _panel_label(ax, "abcd"[label_offset + offset], name if titled else None)
 
 
 def main() -> None:
@@ -170,16 +160,18 @@ def main() -> None:
         datasets.append(("CIFAR-100", json.loads(arguments.cifar.read_text())["cifar100"]))
     fig, axes = plt.subplots(
         len(datasets), 2,
-        figsize=(7.15, 3.05 * len(datasets)),
-        gridspec_kw={"width_ratios": (1.15, 1.0), "wspace": 0.48, "hspace": 0.62},
+        figsize=(WIDTH, 2.45 * len(datasets)),
+        gridspec_kw={"width_ratios": (1.1, 1.0)},
+        layout="constrained",
         squeeze=False,
     )
+    fig.get_layout_engine().set(w_pad=0.02, h_pad=0.04, wspace=0.12, hspace=0.12)
     for row, (name, data) in enumerate(datasets):
-        _dataset_rows(axes[row], data, name, label_offset=2 * row)
+        _dataset_rows(axes[row], data, name, label_offset=2 * row, titled=len(datasets) > 1)
 
     arguments.output.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(arguments.output.with_suffix(".pdf"), bbox_inches="tight", transparent=True)
-    fig.savefig(arguments.output.with_suffix(".png"), bbox_inches="tight", transparent=True, dpi=320)
+    fig.savefig(arguments.output.with_suffix(".pdf"), transparent=True)
+    fig.savefig(arguments.output.with_suffix(".png"), transparent=True, dpi=320)
     plt.close(fig)
 
 
